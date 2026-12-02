@@ -1,0 +1,1 @@
+ALTER TABLE "Mod" ADD COLUMN "coverUrl" TEXT, ADD COLUMN "bannerUrl" TEXT;

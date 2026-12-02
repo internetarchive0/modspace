@@ -1,0 +1,53 @@
+erDiagram
+    User ||--o{ Mod : publishes
+    Game ||--o{ Mod : contains
+    Mod ||--o{ Release : versions
+    User ||--o{ Comment : writes
+    Mod ||--o{ Comment : discussion
+    Comment |o--o{ Comment : replies
+    User {
+      Int id PK
+      String email UK
+      String name
+      Role role
+      String bio
+      String avatarUrl
+      String passwordHash
+      DateTime createdAt
+    }
+    Game {
+      Int id PK
+      String title UK
+      String description
+      String coverUrl
+    }
+    Mod {
+      Int id PK
+      Int authorId FK
+      Int gameId FK
+      String coverUrl
+      String bannerUrl
+      Int bannerHeight
+      StringArray images
+      String title
+      String description
+      DateTime createdAt
+      DateTime updatedAt
+    }
+    Release {
+      Int id PK
+      Int modId FK
+      String version
+      String downloadUrl
+      String changelog
+      DateTime createdAt
+    }
+    Comment {
+      Int id PK
+      Int modId FK
+      Int authorId FK
+      Int parentId FK
+      String body
+      DateTime createdAt
+      DateTime deletedAt
+    }

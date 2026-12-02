@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  user
+  admin
+}
+model User {
+  id Int @id @default(autoincrement())
+  email String @unique
+  name String
+  role Role @default(user)
+  bio String @default("")
+  avatarUrl String?
+  passwordHash String
+  createdAt DateTime @default(now())
+  mods Mod[]
+  comments Comment[]
+}
+model Game {
+  id Int @id @default(autoincrement())
+  title String @unique
+  description String
+  coverUrl String?
+  mods Mod[]
+}
+model Mod {
+  id Int @id @default(autoincrement())
+  title String
+  description String
+  coverUrl String?
+  bannerUrl String?
+  bannerHeight Int @default(320)
+  images String[] @default([])
+  authorId Int
+  gameId Int
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  comments Comment[]
+  releases Release[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([gameId, createdAt])
+  @@index([authorId])
+}
+model Release {
+  id Int @id @default(autoincrement())
+  modId Int
+  version String
+  downloadUrl String
+  changelog String
+  createdAt DateTime @default(now())
+  mod Mod @relation(fields: [modId], references: [id], onDelete: Cascade)
+  @@unique([modId, version])
+}
+
+model Comment {
+  id Int @id @default(autoincrement())
+  modId Int
+  authorId Int
+  parentId Int?
+  body String
+  createdAt DateTime @default(now())
+  deletedAt DateTime?
+  mod Mod @relation(fields: [modId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  parent Comment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+  @@index([modId, parentId, createdAt])
+  @@index([authorId])
+}

@@ -1,0 +1,65 @@
+function imagePickerMarkup(label, help, key='') {
+ const suffix=key?'-'+key:'';
+ return `<div class="image-picker" id="image-picker${suffix}"><div class="picker-label">${label}</div><p class="field-help">${help}</p><div class="image-previews"></div><label class="upload-button">＋ Выбрать изображение<input id="upload-select${suffix}" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><p class="upload-status" role="status"></p></div>`;
+}
+function bindImagePicker(initial=[],max=8,options={}) {
+ const root=$('#image-picker'+(options.key?'-'+options.key:''));let urls=[...initial];const input=root.querySelector('input');input.multiple=max>1;
+ const form=root.closest('form'),submit=form?.querySelector('[type=submit]');let busy=false;
+ const status=root.querySelector('.upload-status');
+ function lock(value){busy=value;input.disabled=value;if(form){form.dataset.uploading=String(Math.max(0,Number(form.dataset.uploading||0)+(value?1:-1)));if(submit)submit.disabled=Number(form.dataset.uploading)>0;}draw();}
+ function draw(){
+  root.querySelector('.image-previews').innerHTML=urls.map((url,i)=>`<div class="image-preview"><img src="${esc(url)}" alt="Изображение ${i+1}"><button type="button" data-remove="${i}" aria-label="Убрать изображение ${i+1}">×</button><button type="button" class="recrop-image" data-recrop="${i}" aria-label="Обрезать изображение ${i+1}">Обрезать</button></div>`).join('');
+  root.querySelectorAll('[data-remove]').forEach(b=>{b.disabled=busy;b.onclick=()=>{urls.splice(Number(b.dataset.remove),1);draw();};});
+  root.querySelectorAll('[data-recrop]').forEach(b=>{b.disabled=busy;b.onclick=async()=>{lock(true);try{const file=await cropImage(urls[Number(b.dataset.recrop)],options);if(file){status.textContent='Сохраняем изображение…';urls[Number(b.dataset.recrop)]=await uploadPreparedImage(file);status.textContent='Изображение обрезано. Сохрани изменения формы.';}}catch(error){status.textContent=error.message;}finally{lock(false);}};});
+ }
+ input.onchange=async()=>{
+  const files=[...input.files];status.textContent='';
+  if(max>1&&urls.length+files.length>max){status.textContent=`Можно добавить не больше ${max} изображений`;input.value='';return;}
+  lock(true);let changed=false;
+  try{for(const file of files){status.textContent='Выбери область изображения';const url=await uploadImageFile(file,options);if(!url)continue;if(max===1)urls=[url];else urls.push(url);changed=true;}status.textContent=changed?'Изображение готово. Сохрани изменения, чтобы применить его.':'Выбор изображения отменён.';}
+  catch(error){status.textContent=error.message;}finally{input.value='';lock(false);}
+ };
+ draw();return {images:()=>[...urls]};
+}
+function signedOut(root, admin=false){
+ root.innerHTML=`<section class="access-state"><span class="access-symbol">${admin?'◇':'◎'}</span><h1>${state.user?'Недостаточно прав':'Войди в аккаунт'}</h1><p>${state.user?'Управление играми доступно только администратору.':'Чтобы '+(admin?'открыть панель управления':'редактировать профиль')+', нужен вход.'}</p>${state.user?'<a class="primary" href="/">На главную</a>':'<button class="primary" id="page-login">Войти</button>'}</section>`;
+ if($('#page-login'))$('#page-login').onclick=()=>authForm(false);
+}
+async function renderProfile(){
+ const root=$('#profile-root');if(!root)return;
+ if(!state.user){signedOut(root);return;}
+ const u=state.user;
+ root.innerHTML=`<div class="account-heading"><div><p class="section-caption">ЛИЧНЫЙ КАБИНЕТ</p><h1>Твой профиль.</h1><p>Немного о тебе. Всё для твоих идей.</p></div><a class="subtle" href="/catalog/?create=1">＋ Опубликовать мод</a></div><div class="profile-layout"><aside class="profile-summary">${avatar(u,'avatar-large')}<h2>${esc(u.name)}</h2><span class="role-pill">${u.role==='admin'?'Администратор':'Автор'}</span><p class="profile-bio">${esc(u.bio||'Расскажи о себе в настройках профиля.')}</p><small>На платформе с ${new Date(u.createdAt).toLocaleDateString('ru-RU')}</small>${u.role==='admin'?'<a href="/admin/" class="blue-link">Панель управления ›</a>':''}</aside><div><section class="settings-card"><h2>Личные данные</h2><p class="field-help">Имя и аватарка отображаются рядом с твоими публикациями. Email виден только тебе.</p><form id="profile-form">${input('Имя','name','text',u.name,'minlength="2" maxlength="80"')}${input('Email','email','email',u.email,'maxlength="254"')}<label>О себе<textarea name="bio" maxlength="1000" placeholder="Во что играешь? Какие моды создаёшь?">${esc(u.bio||'')}</textarea></label>${imagePickerMarkup('Аватарка','PNG, JPEG или WebP до 5 МБ. Можно заменить или убрать.')}<div class="form-error" role="alert"></div><button type="submit" class="primary">Сохранить профиль</button></form></section><section class="settings-card my-work"><div class="inline-heading"><h2>Твои публикации</h2><a href="/catalog/?mine=1" class="blue-link">Все ›</a></div><div id="profile-mods">Загружаем…</div></section></div></div>`;
+ const editor=bindImagePicker(u.avatarUrl?[u.avatarUrl]:[],1,{aspect:1,circle:true,title:'Обрезать аватарку'});
+ $('#profile-form').onsubmit=async e=>{
+  e.preventDefault();const button=e.currentTarget.querySelector('[type=submit]');const errors=e.currentTarget.querySelector('.form-error');button.disabled=true;errors.textContent='';
+  try{const body=Object.fromEntries(new FormData(e.currentTarget));body.avatarUrl=editor.images()[0]||null;state.user=await api('/auth/me',{method:'PATCH',body});account();await renderProfile();toast('Профиль обновлён');}catch(error){errors.textContent=error.message;}finally{button.disabled=false;}
+ };
+ try{const result=await api('/mods?authorId='+u.id+'&limit=4');if(!$('#profile-mods'))return;$('#profile-mods').innerHTML=result.items.length?result.items.map(m=>`<a class="compact-mod" href="/mods/${m.id}"><img src="${esc(m.coverUrl||m.images?.[0]||'/art/'+artworks[m.id%artworks.length]+'.svg')}" alt=""><div><strong>${esc(m.title)}</strong><span>${esc(m.game.title)} · ${m.releases.length} версий</span></div><span>›</span></a>`).join(''):'<p class="field-help">Пока нет публикаций. Твоя первая идея может появиться здесь.</p>';}catch{$('#profile-mods').textContent='Не удалось загрузить публикации';}
+}
+async function renderAdmin(){
+ const root=$('#admin-root');if(!root)return;
+ if(!state.user||state.user.role!=='admin'){signedOut(root,true);return;}
+ root.innerHTML=`<div class="account-heading"><div><p class="section-caption">ПАНЕЛЬ АДМИНИСТРАТОРА</p><h1>Управление.</h1><p>Добавляй игровые миры. Помогай сообществу расти.</p></div><button class="primary" id="admin-add-game">＋ Добавить игру</button></div><div class="admin-note"><span>Игры в каталоге</span><strong>${state.games.length}</strong><p>Новая игра сразу станет доступна при публикации модификации.</p></div><section class="settings-card"><div class="inline-heading"><h2>Игровые миры</h2><a href="/games/" class="blue-link">Открыть страницу игр ›</a></div><div class="admin-games">${state.games.map((g,i)=>`<div class="admin-game"><img src="${esc(g.coverUrl||'/art/'+artworks[i%artworks.length]+'.svg')}" alt=""><div><h3>${esc(g.title)}</h3><p>${esc(g.description)}</p></div><button class="subtle" data-edit-game="${g.id}">Редактировать</button></div>`).join('')||'<p class="field-help">Добавь первую игру, чтобы авторы могли публиковать моды.</p>'}</div></section>`;
+ $('#admin-add-game').onclick=()=>createGameForm();root.querySelectorAll('[data-edit-game]').forEach(b=>b.onclick=()=>createGameForm(state.games.find(g=>g.id===Number(b.dataset.editGame))));
+}
+async function renderModPage(){
+ const root=$('#mod-root');if(!root)return;
+ const id=location.pathname.split('/')[2];
+ if(!/^[1-9]\d*$/.test(id||'')){root.innerHTML='<section class="access-state"><h1>Модификация не найдена</h1><a href="/catalog/" class="primary">В каталог</a></section>';return;}
+ try{
+ const m=await api('/mods/'+id);document.title=m.title+' — Modspace';
+ const owner=state.user&&(state.user.id===m.authorId||state.user.role==='admin');const latest=m.releases[0];const galleryImages=[...new Set([m.coverUrl,...(m.images||[])].filter(Boolean))];
+ const releaseMarkup=r=>`<article class="version-card"><div class="version-heading"><h3>Версия ${esc(r.version)}</h3><span>${new Date(r.createdAt).toLocaleDateString('ru-RU')}</span></div><p>${esc(r.changelog)}</p><a class="blue-link" href="${esc(r.downloadUrl)}" target="_blank" rel="noopener noreferrer">Скачать версию ↗</a></article>`;
+ root.innerHTML=`<div class="mod-intro ${m.bannerUrl?'with-banner':''}" style="--banner-height:${m.bannerHeight||320}px">${m.bannerUrl?`<img class="mod-banner-image" src="${esc(m.bannerUrl)}" alt="">`:''}<nav class="breadcrumbs" aria-label="Хлебные крошки"><a href="/catalog/">Каталог</a><span>›</span><a href="/catalog/?gameId=${m.gameId}">${esc(m.game.title)}</a><span>›</span><span>${esc(m.title)}</span></nav><div class="mod-page-heading"><div><a class="game-pill" href="/catalog/?gameId=${m.gameId}">${esc(m.game.title)}</a><h1>${esc(m.title)}</h1><div class="mod-author">${avatar(m.author)}<span>Автор <strong>${esc(m.author.name)}</strong></span><span>Обновлено ${new Date(m.updatedAt).toLocaleDateString('ru-RU')}</span></div></div>${owner?'<div class="actions"><button id="edit-mod" class="subtle">Редактировать</button><button id="add-release" class="primary">＋ Версия</button></div>':''}</div></div><div class="mod-page-layout"><div><div class="mod-gallery"><img id="gallery-main" class="gallery-main" src="${esc(m.coverUrl||m.images?.[0]||'/art/'+artworks[m.id%artworks.length]+'.svg')}" alt="${esc(m.title)}"><div class="gallery-thumbs">${galleryImages.map((url,i)=>`<button data-gallery="${i}" aria-label="Изображение ${i+1}" aria-pressed="${i===0}"><img src="${esc(url)}" alt=""></button>`).join('')}</div>${!galleryImages.length?'<p class="field-help">Автор ещё не добавил изображения. Показана иллюстрация платформы.</p>':''}</div><div class="mod-tabs" role="tablist" aria-label="О модификации"><button id="tab-description" role="tab" aria-controls="mod-description" aria-selected="true">Описание</button><button id="tab-versions" role="tab" aria-controls="mod-versions" aria-selected="false">Версии (${m.releases.length})</button></div><section id="mod-description" role="tabpanel" aria-labelledby="tab-description"><h2>О модификации</h2><p class="full-description">${esc(m.description)}</p></section><section id="mod-versions" role="tabpanel" aria-labelledby="tab-versions" hidden><h2>История версий</h2>${m.releases.map(releaseMarkup).join('')||'<p class="field-help">Автор пока не опубликовал версии.</p>'}</section><section id="mod-comments" class="comments-section" aria-label="Комментарии"></section></div><aside class="mod-sidebar"><section class="download-card"><span class="section-caption">${latest?'ПОСЛЕДНИЙ ВЫПУСК':'МОДИФИКАЦИЯ'}</span><h2>${latest?'Версия '+esc(latest.version):'Скоро здесь'}</h2><p>${latest?'Архив откроется по внешней ссылке автора. Перед установкой прочитай описание и инструкции в архиве.':'Описание уже опубликовано. Ссылка на скачивание появится, когда автор добавит версию.'}</p>${latest?`<a class="primary download-button" href="${esc(latest.downloadUrl)}" target="_blank" rel="noopener noreferrer">Скачать модификацию ↗</a>`:''}</section><section class="mod-info-card"><h3>Информация</h3><dl><dt>Игра</dt><dd>${esc(m.game.title)}</dd><dt>Автор</dt><dd>${esc(m.author.name)}</dd><dt>Опубликовано</dt><dd>${new Date(m.createdAt).toLocaleDateString('ru-RU')}</dd><dt>Версий</dt><dd>${m.releases.length}</dd><dt>Изображений</dt><dd>${galleryImages.length}</dd></dl></section>${owner?'<button id="delete-mod" class="subtle danger">Удалить модификацию</button>':''}</aside></div>`;
+ root.querySelectorAll('[data-gallery]').forEach(b=>b.onclick=()=>{$('#gallery-main').src=galleryImages[Number(b.dataset.gallery)];root.querySelectorAll('[data-gallery]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));});
+ function selectTab(which){for(const type of ['description','versions']){$('#mod-'+type).hidden=type!==which;$('#tab-'+type).setAttribute('aria-selected',String(type===which));}}
+ $('#tab-description').onclick=()=>selectTab('description');$('#tab-versions').onclick=()=>selectTab('versions');
+ for(const type of ['description','versions'])$('#tab-'+type).onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=type==='description'?'versions':'description';selectTab(next);$('#tab-'+next).focus();}};
+ if(owner){$('#edit-mod').onclick=()=>editMod(m);$('#add-release').onclick=()=>releaseForm(m);$('#delete-mod').onclick=()=>form('Удалить модификацию?',`«${esc(m.title)}» и все её версии будут удалены. Это действие нельзя отменить.`,'','Удалить',async()=>{await api('/mods/'+m.id,{method:'DELETE'});location.href='/catalog/';});}
+ await renderComments(m.id,m.authorId);
+ }catch(error){root.innerHTML=`<section class="access-state"><h1>Не удалось открыть модификацию</h1><p>${esc(error.message)}</p><a href="/catalog/" class="primary">Вернуться в каталог</a></section>`;}
+}
+async function refreshPage(){
+ await renderProfile();await renderAdmin();await renderModPage();
+}

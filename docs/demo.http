@@ -1,0 +1,49 @@
+@base = http://localhost:3000/api
+@token = REPLACE_WITH_LOGIN_TOKEN
+@modId = 1
+### Регистрация
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{"email":"student@example.com","name":"Student","password":"student-password-123"}
+### Вход: скопируйте accessToken в token
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"email":"student@example.com","password":"student-password-123"}
+### Игры после seed
+GET {{base}}/games
+### 401 без JWT
+POST {{base}}/mods
+Content-Type: application/json
+
+{"title":"Weather","description":"Detailed weather effects","gameId":1}
+### Создание
+POST {{base}}/mods
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"Weather","description":"Detailed weather effects","gameId":1}
+### Связанные данные
+GET {{base}}/mods/{{modId}}
+### Обновление
+PATCH {{base}}/mods/{{modId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"Weather 2"}
+### Версия
+POST {{base}}/mods/{{modId}}/releases
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"version":"1.0.0","downloadUrl":"https://example.com/weather.zip","changelog":"Initial release"}
+### 403 для user; 201 с токеном администратора
+POST {{base}}/games
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"Minecraft","description":"Sandbox game"}
+### Удаление собственного мода
+DELETE {{base}}/mods/{{modId}}
+Authorization: Bearer {{token}}
