@@ -22,6 +22,7 @@ export function apiRoutes(c, db, secret, uploadsDir, storage, filesStorage) {
   r.delete('/mods/:id', requireAuth, v.validate(v.params, 'params'), c.deleteMod);
   r.get('/mods/:id/releases', v.validate(v.params, 'params'), c.releases);
   r.post('/mods/:id/releases', requireAuth, v.validate(v.params, 'params'), v.validate(v.release), c.createRelease);
+  r.delete('/mods/:id/releases/:releaseId', requireAuth, v.validate(v.releaseParams, 'params'), c.deleteRelease);
   const files = releaseFileHandlers(db, filesStorage);
   r.post('/mods/:id/releases/file', requireAuth, v.validate(v.params, 'params'), files.owner,
     rateLimit({ windowMs: 15*60*1000, limit: 10, message: { error: { message: 'Слишком много загрузок архивов. Попробуй позже' } } }),

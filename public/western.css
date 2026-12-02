@@ -125,3 +125,19 @@ html[data-theme=dark]{--ink:#eee6da;--paper:#0d0c0c;--muted:#a19891;--line:#352c
 [data-theme] a:focus-visible,[data-theme] button:focus-visible{outline-color:var(--western-red)}
 @media(max-width:1000px){[data-theme] header{gap:28px}.brand-wordmark{font-size:23px}.western-mark{width:32px;height:32px}[data-theme] .apple-hero h1{font-size:76px}}
 @media(max-width:700px){[data-theme] header{height:auto;min-height:108px;gap:0;padding-top:15px}.western-mark{width:28px;height:28px}.brand-wordmark{font-size:20px;letter-spacing:.3px}[data-theme] .brand{gap:6px}[data-theme] header .theme-toggle{margin-right:8px}[data-theme] .account{gap:8px}.account .outline{padding:6px 9px}[data-theme] .apple-hero{padding-top:36px}[data-theme] .hero-overline{font-size:8px;letter-spacing:2px}[data-theme] .apple-hero h1{font-size:clamp(45px,12vw,68px);letter-spacing:0}[data-theme] .apple-hero-copy{font-size:15px;line-height:1.7;letter-spacing:0}[data-theme] .ribbon-art{width:118%;max-width:none;margin:20px -9% 0}[data-theme] .primary{font-size:11px;padding:11px 17px}[data-theme] .apple-intro h2,[data-theme] .apple-end h2{font-size:34px;letter-spacing:.5px}[data-theme] .apple-panel h2{font-size:37px}[data-theme] .creator-symbol>span{font-size:165px}[data-theme] .page-intro h1{font-size:43px;letter-spacing:.4px}[data-theme] .mod-page-heading h1{font-size:35px;letter-spacing:.5px}[data-theme] .with-banner .mod-page-heading h1{font-size:34px}[data-theme] .comment-compose-bottom .primary{font-size:10px;padding:9px 12px}}
+/* Release files */
+.mod-tabs{flex-wrap:wrap}
+.release-file-card{padding:0;overflow:hidden}
+.release-file-card summary{display:flex;align-items:center;gap:16px;padding:22px;cursor:pointer;list-style:none}
+.release-file-card summary::-webkit-details-marker{display:none}
+.release-file-card summary::after{content:'⌄';margin-left:auto;flex-shrink:0}
+.release-file-card[open] summary{border-bottom:1px solid var(--line)}
+.release-file-card[open] summary::after{transform:rotate(180deg)}
+.release-file-name{font-size:1rem;font-weight:700;overflow-wrap:anywhere}
+.release-file-meta{font-size:.875rem;color:var(--muted);margin-left:auto;flex-shrink:0}
+.release-file-body{padding:22px}
+.release-file-body>p{white-space:pre-wrap;overflow-wrap:anywhere}
+.release-file-actions,.optional-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.release-file-actions{justify-content:flex-start;margin-top:20px}
+.optional-heading{margin-bottom:24px}
+@media(max-width:640px){.release-file-card summary{flex-wrap:wrap;gap:8px}.release-file-meta{margin-left:0;flex-basis:100%;order:3}.mod-tabs button{font-size:.875rem}}

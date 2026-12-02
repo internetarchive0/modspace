@@ -14,6 +14,7 @@ export function createControllers(service) {
     listMods: run('listMods', r => [r.validated.query]), findMod: run('findMod', r => [id(r)]),
     createMod: run('createMod', r => [body(r), r.user], 201), updateMod: run('updateMod', r => [id(r), body(r), r.user]),
     deleteMod: run('deleteMod', r => [id(r), r.user]), releases: run('releases', r => [id(r)]),
-    createRelease: run('createRelease', r => [id(r), body(r), r.user], 201)
+    createRelease: run('createRelease', r => [id(r), body(r), r.user], 201),
+    deleteRelease: run('deleteRelease', r => [id(r), r.validated.params.releaseId, r.user])
   };
 }

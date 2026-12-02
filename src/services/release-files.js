@@ -15,7 +15,7 @@ export function archiveExtension(name, bytes) {
   return extension;
 }
 export function releaseFileHandlers(db, storage, limit = maxArchiveBytes) {
-  const parse = multer({ storage: multer.memoryStorage(), limits: { fileSize: limit, files: 1, fields: 2, parts: 3, fieldSize: 20000, fieldNameSize: 64 }, preservePath: false }).single('file');
+  const parse = multer({ storage: multer.memoryStorage(), limits: { fileSize: limit, files: 1, fields: 4, parts: 5, fieldSize: 20000, fieldNameSize: 64 }, preservePath: false }).single('file');
   return {
     slot(req, res, next) {
       if (activeUploads >= 2) return next(new HttpError(429, 'Сервер уже принимает файлы. Повтори загрузку чуть позже'));
@@ -53,7 +53,7 @@ export function releaseFileHandlers(db, storage, limit = maxArchiveBytes) {
       const displayName = decodedName.includes('\ufffd') ? req.file.originalname : decodedName;
       const originalName = displayName.split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, '').slice(-180) || `mod.${extension}`;
       const modId = req.validated.params.id;
-      if (await db.release.findUnique({ where: { modId_version: { modId, version: parsed.data.version } } })) throw new HttpError(409, 'Такая версия уже опубликована');
+      if (await db.release.findUnique({ where: { modId_version_category_title: { modId, version: parsed.data.version, category: parsed.data.category, title: parsed.data.title } } })) throw new HttpError(409, 'Файл с таким названием и версией уже опубликован в этой категории');
       await storage.write(filename, req.file.buffer);
       try {
         const result = await db.release.create({ data: { ...parsed.data, modId, downloadUrl: `/downloads/${filename}`, fileName: originalName, fileSize: req.file.size } });

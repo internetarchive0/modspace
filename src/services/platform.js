@@ -46,6 +46,15 @@ export function createService(db, secret, filesStorage) {
       return { message: 'Модификация удалена' };
     },
     releases: async id => (await findMod(id)).releases,
-    createRelease: async (id, data, user) => { await owned(id, user); return db.release.create({ data: { ...data, modId: id } }); }
+    createRelease: async (id, data, user) => { await owned(id, user); return db.release.create({ data: { ...data, modId: id } }); },
+    deleteRelease: async (id, releaseId, user) => {
+      await owned(id, user);
+      const release = await db.release.findUnique({ where: { id: releaseId } });
+      if (!release || release.modId !== id) throw new HttpError(404, 'Версия не найдена');
+      await db.release.delete({ where: { id: releaseId } });
+      const filename = release.downloadUrl.startsWith('/downloads/') ? release.downloadUrl.slice('/downloads/'.length) : '';
+      if (filesStorage && archiveFilename.test(filename)) await filesStorage.remove(filename).catch(() => console.error('Failed to clean up a deleted release archive'));
+      return { message: 'Версия удалена' };
+    }
   };
 }

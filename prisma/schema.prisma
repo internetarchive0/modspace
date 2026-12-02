@@ -54,10 +54,12 @@ model Release {
   downloadUrl String
   fileName String?
   fileSize Int?
+  category String @default("main")
+  title String @default("")
   changelog String
   createdAt DateTime @default(now())
   mod Mod @relation(fields: [modId], references: [id], onDelete: Cascade)
-  @@unique([modId, version])
+  @@unique([modId, version, category, title])
 }
 
 model Comment {

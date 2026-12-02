@@ -21,7 +21,7 @@ async function setup() {
     user: { findUnique: async ({ where }) => ({ id: where.id, role: where.id === 3 ? 'admin' : 'user' }) },
     mod: { findUnique: async ({ where }) => where.id === 99 ? null : { id: where.id, authorId: 1 } },
     release: {
-      findUnique: async ({ where }) => rows.find(r => r.modId === where.modId_version.modId && r.version === where.modId_version.version) || null,
+      findUnique: async ({ where }) => where.id ? rows.find(r => r.id === where.id) || null : rows.find(r => Object.entries(where.modId_version_category_title).every(([key,value])=>r[key]===value)) || null,
       findFirst: async ({ where }) => rows.find(r => r.downloadUrl === where.downloadUrl) || null,
       create: async ({ data }) => { const row = { id: rows.length + 1, ...data }; rows.push(row); return row; }
     }
