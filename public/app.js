@@ -10,8 +10,9 @@ async function api(path, {method='GET', body} = {}) {
  return data;
 }
 function show(content) { $('#modal-content').innerHTML = content; if(!modal.open) modal.showModal(); }
-$('.close').onclick = () => modal.close();
-modal.addEventListener('click', e => { if(e.target===modal) { const r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
+$('.close').onclick = () => { if(!modal.dataset.fileUploading)modal.close(); };
+modal.addEventListener('cancel', e=>{if(modal.dataset.fileUploading)e.preventDefault();});
+modal.addEventListener('click', e => { if(e.target===modal&&!modal.dataset.fileUploading) { const r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 function avatar(user, className='') {
  return `<span class="avatar ${className}">${user?.avatarUrl?`<img src="${esc(user.avatarUrl)}" alt="">`:esc(user?.name?.slice(0,1).toUpperCase()||'M')}</span>`;
 }
@@ -71,7 +72,19 @@ function editMod(mod) {
  const media=bindImagePicker(mod?.images||[],8);
 }
 function releaseForm(mod) {
- form('Новая версия.',esc(mod.title),input('Номер версии','version','text','','maxlength="40" pattern="[a-zA-Z0-9.+_-]+"')+input('HTTPS-ссылка на архив','downloadUrl','url','','maxlength="2048" placeholder="https://example.com/mod.zip"')+area('Что изменилось','changelog','','maxlength="5000"'),'Опубликовать версию',async data=>{await api(`/mods/${mod.id}/releases`,{method:'POST',body:Object.fromEntries(data)});toast('Версия опубликована');modal.close();await loadMods();await detail(mod.id);});
+ form('Новая версия.',esc(mod.title),input('Номер версии','version','text','','maxlength="40" pattern="[a-zA-Z0-9.+_-]+"')+`<label>Файл версии<select id="release-source" name="source"><option value="file">Загрузить с компьютера</option><option value="link">Указать ссылку</option></select></label><label id="release-file-field">Архив модификации<input type="file" name="file" id="release-file" accept=".zip,.7z,.rar" required><span class="field-help">ZIP, 7z или RAR · до 50 МБ</span></label><label id="release-link-field" hidden>HTTPS-ссылка на архив<input type="url" name="downloadUrl" maxlength="2048" placeholder="https://example.com/mod.zip" disabled></label>`+area('Что изменилось','changelog','','maxlength="5000"')+`<div id="release-progress" hidden role="status" aria-live="polite"><progress max="100" value="0" style="width:100%"></progress><p class="field-help"></p></div>`,'Опубликовать версию',async data=>{
+  if(data.get('source')==='link') await api(`/mods/${mod.id}/releases`,{method:'POST',body:{version:data.get('version'),changelog:data.get('changelog'),downloadUrl:data.get('downloadUrl')}});
+  else {
+   const file=data.get('file');if(!file?.size)throw new Error('Выбери архив модификации');if(file.size>50*1024*1024)throw new Error('Архив должен быть не больше 50 МБ');
+   if(!/\.(zip|7z|rar)$/i.test(file.name))throw new Error('Поддерживаются архивы ZIP, 7z и RAR');
+   const body=new FormData();body.append('version',data.get('version'));body.append('changelog',data.get('changelog'));body.append('file',file);
+   const progress=$('#release-progress');progress.hidden=false;progress.querySelector('p').textContent='Загружаем архив…';modal.dataset.fileUploading='1';$('.close').disabled=true;
+   try {await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('POST',`/api/mods/${mod.id}/releases/file`);xhr.setRequestHeader('Authorization','Bearer '+state.token);xhr.upload.onprogress=e=>{if(e.lengthComputable){const value=Math.round(e.loaded/e.total*100);progress.querySelector('progress').value=value;progress.querySelector('p').textContent=value===100?'Сохраняем файл и публикуем версию…':`Загружено ${value}%`;}};xhr.timeout=5*60*1000;xhr.onerror=()=>reject(new Error('Нет соединения. Не удалось загрузить архив'));xhr.ontimeout=()=>reject(new Error('Загрузка заняла слишком много времени. Проверь список версий перед повтором'));xhr.onload=()=>{let result;try{result=JSON.parse(xhr.responseText);}catch{return reject(new Error('Сервер не смог обработать загрузку'));}if(xhr.status>=200&&xhr.status<300)resolve(result);else reject(new Error(result.error?.message||'Не удалось загрузить архив'));};xhr.send(body);});}
+   finally {delete modal.dataset.fileUploading;$('.close').disabled=false;}
+  }
+  toast('Версия опубликована');modal.close();await loadMods();await detail(mod.id);
+ });
+ $('#release-source').onchange=e=>{const fromFile=e.target.value==='file';$('#release-file-field').hidden=!fromFile;$('#release-link-field').hidden=fromFile;$('#release-file').disabled=!fromFile;$('#release-file').required=fromFile;const link=$('#release-link-field input');link.disabled=fromFile;link.required=!fromFile;};
 }
 function gamesView(){location.href='/games/';}
 function createGameForm(game) {

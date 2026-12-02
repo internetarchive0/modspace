@@ -6,7 +6,9 @@ import { createService } from './services/platform.js';
 import { createControllers } from './controllers/platform.js';
 import { apiRoutes } from './routes/api.js';
 import { errorHandler } from './middleware/errors.js';
-export function createApp({ db, secret, uploadsDir = defaultUploadsDir, trustProxyHops = 0, storage }) {
+import { localArchiveStorage } from './services/archive-storage.js';
+import { archiveDownload } from './services/release-files.js';
+export function createApp({ db, secret, uploadsDir = defaultUploadsDir, trustProxyHops = 0, storage, filesStorage = localArchiveStorage() }) {
   const app = express(); app.disable('x-powered-by'); app.use(helmet()); app.use('/api/uploads', express.json({ limit: '8mb' })); app.use(express.json({ limit: '64kb' }));
   app.set('trust proxy', trustProxyHops);
   app.get('/health', async (req, res) => {
@@ -18,7 +20,8 @@ export function createApp({ db, secret, uploadsDir = defaultUploadsDir, trustPro
       res.status(503).json({ status: 'unavailable' });
     }
   });
-  app.use('/api', apiRoutes(createControllers(createService(db, secret)), db, secret, uploadsDir, storage));
+  app.use('/api', apiRoutes(createControllers(createService(db, secret, filesStorage)), db, secret, uploadsDir, storage, filesStorage));
+  app.get('/downloads/:filename', archiveDownload(db, filesStorage));
   if (storage) app.get('/uploads/:filename', async (req, res) => {
     const image = await storage.read(req.params.filename);
     res.set({ 'Content-Type': image.type, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }).send(image.bytes);

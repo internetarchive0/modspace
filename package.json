@@ -13,7 +13,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node prisma/seed.js",
     "test": "node --test",
-    "test:integration": "node --test tests/integration.test.js tests/comments.integration.test.js",
+    "test:integration": "node --test tests/integration.test.js tests/comments.integration.test.js tests/release-files.integration.test.js",
     "local": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-local.ps1"
   },
   "dependencies": {
@@ -24,6 +24,7 @@
     "express-rate-limit": "8.7.5",
     "helmet": "8.1.0",
     "jsonwebtoken": "9.0.2",
+    "multer": "2.5.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

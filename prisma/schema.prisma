@@ -52,6 +52,8 @@ model Release {
   modId Int
   version String
   downloadUrl String
+  fileName String?
+  fileSize Int?
   changelog String
   createdAt DateTime @default(now())
   mod Mod @relation(fields: [modId], references: [id], onDelete: Cascade)

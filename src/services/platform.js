@@ -2,9 +2,10 @@ import { createCommentService } from './comments.js';
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import { HttpError } from '../middleware/errors.js';
+import { archiveFilename } from './archive-storage.js';
 export const publicUser = { id: true, email: true, name: true, role: true, createdAt: true, bio: true, avatarUrl: true };
 const relations = { author: { select: { id: true, name: true, avatarUrl: true } }, game: true, releases: { orderBy: { createdAt: 'desc' } } };
-export function createService(db, secret) {
+export function createService(db, secret, filesStorage) {
   const findMod = async id => {
     const mod = await db.mod.findUnique({ where: { id }, include: relations });
     if (!mod) throw new HttpError(404, 'Модификация не найдена'); return mod;
@@ -35,7 +36,15 @@ export function createService(db, secret) {
     findMod,
     createMod: (data, user) => db.mod.create({ data: { ...data, authorId: user.id }, include: relations }),
     updateMod: async (id, data, user) => { await owned(id, user); return db.mod.update({ where: { id }, data, include: relations }); },
-    deleteMod: async (id, user) => { await owned(id, user); await db.mod.delete({ where: { id } }); return { message: 'Модификация удалена' }; },
+    deleteMod: async (id, user) => {
+      const mod = await owned(id, user);
+      await db.mod.delete({ where: { id } });
+      for (const release of mod.releases || []) {
+        const filename = release.downloadUrl?.startsWith('/downloads/') ? release.downloadUrl.slice('/downloads/'.length) : '';
+        if (filesStorage && archiveFilename.test(filename)) await filesStorage.remove(filename).catch(() => console.error('Failed to clean up a deleted mod archive'));
+      }
+      return { message: 'Модификация удалена' };
+    },
     releases: async id => (await findMod(id)).releases,
     createRelease: async (id, data, user) => { await owned(id, user); return db.release.create({ data: { ...data, modId: id } }); }
   };

@@ -2,8 +2,9 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authMiddleware, requireRole } from '../middleware/auth.js';
 import { uploadHandler } from '../services/uploads.js';
+import { releaseFileHandlers } from '../services/release-files.js';
 import * as v from '../middleware/validate.js';
-export function apiRoutes(c, db, secret, uploadsDir, storage) {
+export function apiRoutes(c, db, secret, uploadsDir, storage, filesStorage) {
   const r = Router(); const requireAuth = authMiddleware(db, secret);
   const authLimit = rateLimit({ windowMs: 15*60*1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { message: 'Слишком много попыток' } } });
   r.post('/auth/register', authLimit, v.validate(v.register), c.register);
@@ -21,6 +22,10 @@ export function apiRoutes(c, db, secret, uploadsDir, storage) {
   r.delete('/mods/:id', requireAuth, v.validate(v.params, 'params'), c.deleteMod);
   r.get('/mods/:id/releases', v.validate(v.params, 'params'), c.releases);
   r.post('/mods/:id/releases', requireAuth, v.validate(v.params, 'params'), v.validate(v.release), c.createRelease);
+  const files = releaseFileHandlers(db, filesStorage);
+  r.post('/mods/:id/releases/file', requireAuth, v.validate(v.params, 'params'), files.owner,
+    rateLimit({ windowMs: 15*60*1000, limit: 10, message: { error: { message: 'Слишком много загрузок архивов. Попробуй позже' } } }),
+    files.slot, files.parse, files.create);
   r.get('/mods/:id/comments', v.validate(v.params, 'params'), v.validate(v.commentQuery, 'query'), c.listComments);
   r.get('/mods/:id/comments/:commentId/replies', v.validate(v.replyParams, 'params'), v.validate(v.commentQuery, 'query'), c.listReplies);
   r.post('/mods/:id/comments', requireAuth, rateLimit({ windowMs: 10*60*1000, limit: 40, message: {error:{message:'Слишком много комментариев. Попробуй позже.'}} }), v.validate(v.params, 'params'), v.validate(v.comment), c.createComment);
