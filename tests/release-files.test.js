@@ -82,6 +82,16 @@ test('archive is removed if publication fails after storage succeeds', async () 
     assert.deepEqual(await readdir(ctx.directory), []);
   } finally { await ctx.cleanup(); }
 });
+test('version with a space reports the specific error and saves no archive', async () => {
+  const ctx = await setup();
+  try {
+    const response = await upload(ctx.app, 1, 1, 'bloodlust.zip', zip, '1.0.3.1 bloodlust').expect(400);
+    assert.match(response.body.error.message, /Номер версии/);
+    assert.match(response.body.error.message, /Без пробелов/);
+    assert.deepEqual(await readdir(ctx.directory), []);
+    await upload(ctx.app, 1, 1, 'bloodlust.zip', zip, '1.0.3.1-bloodlust').expect(201);
+  } finally { await ctx.cleanup(); }
+});
 test('archive signatures must match the declared ZIP, 7z or RAR extension', () => {
   assert.equal(archiveExtension('MOD.ZIP', zip), 'zip');
   assert.equal(archiveExtension('mod.7z', Buffer.from('377abcaf271c0000', 'hex')), '7z');

@@ -17,7 +17,7 @@ export const game = z.object({ title: text(2,120), description: text(1,3000), co
 export const patchGame = game.partial().refine(v => Object.keys(v).length > 0, 'Укажите хотя бы одно поле');
 export const mod = z.object({ title: text(2,120), description: text(10,10000), gameId: id, coverUrl: imagePath.nullable().optional(), bannerUrl: imagePath.nullable().optional(), bannerHeight: z.coerce.number().int().min(280).max(760).optional(), images: z.array(imagePath).max(8).optional() }).strict();
 export const patchMod = mod.partial().refine(v => Object.keys(v).length > 0, 'Укажите хотя бы одно поле');
-export const release = z.object({ version: text(1,40).regex(/^[a-zA-Z0-9.+_-]+$/), downloadUrl: z.url().max(2048).refine(v => { try { return new URL(v).protocol === 'https:'; } catch { return false; } }, 'Требуется HTTPS'), changelog: text(1,5000) }).strict();
+export const release = z.object({ version: z.string().trim().min(1, 'Укажи номер версии').max(40, 'Не больше 40 символов').regex(/^[a-zA-Z0-9.+_-]+$/, 'Без пробелов: только латинские буквы, цифры, точки, дефисы и подчёркивания. Например: 1.0.3.1'), downloadUrl: z.url().max(2048).refine(v => { try { return new URL(v).protocol === 'https:'; } catch { return false; } }, 'Требуется HTTPS'), changelog: z.string().trim().min(1, 'Опиши изменения версии').max(5000, 'Описание изменений — до 5000 символов') }).strict();
 export const query = z.object({ page: id.default(1), limit: id.max(100).default(20), gameId: id.optional(), authorId: id.optional(), search: text(1,120).optional() }).strict();
 
 export const comment = z.object({ body: text(1,3000), parentId: id.optional() }).strict();

@@ -40,7 +40,11 @@ export function releaseFileHandlers(db, storage, limit = maxArchiveBytes) {
     },
     async create(req, res) {
       const parsed = metadata.safeParse(req.body);
-      if (!parsed.success) throw new HttpError(400, 'Укажи номер версии и описание изменений');
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        const label = { version: 'Номер версии', changelog: 'Описание изменений' }[issue.path[0]] || 'Поля версии';
+        throw new HttpError(400, `${label}: ${issue.message}`);
+      }
       if (!req.file?.buffer?.length) throw new HttpError(400, 'Выбери архив модификации');
       const extension = archiveExtension(req.file.originalname, req.file.buffer);
       const filename = `${randomUUID()}.${extension}`;
