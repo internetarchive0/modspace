@@ -25,7 +25,8 @@ test('cloud uploads preserve local URLs and serve images after app restart', asy
   const freshApp = createApp({ db, secret, storage });
   const image = await request(freshApp).get(uploaded.body.url).expect(200).expect('Content-Type', /image\/png/);
   assert.deepEqual(image.body, png);
-  assert.equal(calls[0].options.headers.Authorization, 'Bearer server-only-key');
+  assert.equal(calls[0].options.headers.apikey, 'server-only-key');
+  assert.equal(calls[0].options.headers.Authorization, undefined);
   assert.equal(calls[0].options.headers['x-upsert'], 'false');
   assert.equal(image.headers.apikey, undefined);
   await request(freshApp).get(`/uploads/${filename}`).expect(404);

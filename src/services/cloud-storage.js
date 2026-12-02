@@ -9,7 +9,8 @@ export function createCloudStorage({ url, key, bucket = 'modspace', fetchImpl = 
   const base = new URL(url);
   if (base.protocol !== 'https:') throw new Error('Storage requires HTTPS');
   if (!/^[a-z0-9-]+$/.test(bucket)) throw new Error('Invalid storage bucket');
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const headers = { apikey: key };
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
   const objectUrl = filename => {
     if (!imageFilename.test(filename)) throw new HttpError(404, 'Изображение не найдено');
     return new URL(`/storage/v1/object/${bucket}/${filename}`, base).href;

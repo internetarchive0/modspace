@@ -4,7 +4,7 @@
 
 `render.yaml` описывает бесплатный Web Service без диска и без платной базы Render. В Supabase создать организацию Free и проект, отключить Data API (сайт обращается к PostgreSQL через свой REST API). Создать приватный Storage bucket `modspace`, ограничить файлы 5 МБ и типы `image/png`, `image/jpeg`, `image/webp`.
 
-В Render дополнительно задать `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` и `SUPABASE_STORAGE_BUCKET=modspace`. Серверный ключ хранить только в переменных окружения Render. Клиенту он не передаётся. Ссылки изображений остаются `/uploads/UUID.ext`; сервер читает и записывает их в приватный bucket Supabase. Локальный запуск без этих переменных сохраняет изображения в `.uploads`.
+В Render дополнительно задать `SUPABASE_URL`, `SUPABASE_SECRET_KEY` и `SUPABASE_STORAGE_BUCKET=modspace`. Серверный ключ хранить только в переменных окружения Render. Клиенту он не передаётся. Ссылки изображений остаются `/uploads/UUID.ext`; сервер читает и записывает их в приватный bucket Supabase. Локальный запуск без этих переменных сохраняет изображения в `.uploads`.
 
 Для `DATABASE_URL` использовать Supabase Session pooler (порт 5432) с `sslmode=require&connection_limit=5`. Этот адрес подходит для Prisma 6 и миграций; Transaction pooler для команды миграций не использовать. Параметр `UPLOADS_DIR` и диск в бесплатном варианте не нужны. Остальные команды запуска и `/health` совпадают с таблицей ниже.
 

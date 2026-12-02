@@ -7,8 +7,8 @@ export const env = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   UPLOADS_DIR: z.string().min(1).optional(),
   SUPABASE_URL: z.url().startsWith('https://').optional(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
   SUPABASE_STORAGE_BUCKET: z.string().regex(/^[a-z0-9-]+$/).default('modspace')
-}).refine(value => Boolean(value.SUPABASE_URL) === Boolean(value.SUPABASE_SERVICE_ROLE_KEY), {
-  message: 'Set both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for cloud storage'
+}).refine(value => Boolean(value.SUPABASE_URL) === Boolean(value.SUPABASE_SECRET_KEY), {
+  message: 'Set both SUPABASE_URL and SUPABASE_SECRET_KEY for cloud storage'
 }).parse(process.env);
